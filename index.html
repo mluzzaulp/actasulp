@@ -27,6 +27,10 @@
 			<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
 			<span class="texto-largo">Abrir otra acta</span>
 		</button>
+		<button class="btn btn-chico" @click="abrirExtension" title="Extensión de Chrome para cargar las notas de cursada en el SIU desde un Excel">
+			<img class="icono-ext" src="extension/siu-notas-excel/icons/icon48.png" alt="">
+			<span class="texto-largo">Extensión SIU</span>
+		</button>
 		<button class="btn btn-chico" @click="abrirDatos" title="Datos guardados en este navegador">
 			<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
 			<span class="texto-largo">Datos guardados</span>
@@ -322,6 +326,55 @@
 							<button class="btn btn-chico" @click="confirmar = null">Cancelar</button>
 						</div>
 					</div>
+				</section>
+			</div>
+		</div>
+	</div>
+
+	<!-- Extensión para el SIU -->
+	<div v-if="verExtension" class="modal" @click.self="verExtension = false">
+		<div class="modal-caja chica">
+			<div class="modal-cabecera">
+				<img class="icono-ext grande" src="extension/siu-notas-excel/icons/icon48.png" alt="">
+				<h2>Notas de cursada desde Excel</h2>
+				<button class="btn-icono" title="Cerrar" @click="verExtension = false">
+					<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<div class="modal-cuerpo">
+				<section>
+					<p class="ext-intro">Extensión para Chrome (también Edge y Brave) que agrega un panel en <b>Cursadas → Cargar notas</b> del SIU Guaraní: baja una planilla modelo con los alumnos de la comisión y, completada, carga y guarda las notas de cursada y promoción página por página.</p>
+					<div class="fila-botones">
+						<button class="btn btn-primario" @click="descargarExtension" :disabled="armandoZip">
+							<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+							{{ armandoZip ? 'Preparando…' : 'Descargar extensión' }}
+						</button>
+						<a class="btn" href="extension/siu-notas-excel/docs.html" target="_blank" rel="noopener">Cómo funciona</a>
+					</div>
+					<p class="texto-vacio">siu-notas-excel.zip<span v-if="extVersion"> · versión {{ extVersion }}</span> · No manda datos a ningún lado: todo pasa en tu navegador, contra el SIU y con tu sesión.</p>
+				</section>
+
+				<section>
+					<h3>Cómo instalarla</h3>
+					<ol class="pasos">
+						<li>Descomprimí el zip en una carpeta que no vayas a borrar (por ejemplo, en Documentos). Queda una carpeta <b>siu-notas-excel</b>: si después la borrás, la extensión deja de andar.</li>
+						<li>
+							En Chrome, abrí la página de extensiones: copiá esta dirección y pegala en la barra de direcciones (los sitios no pueden abrirla con un enlace).
+							<span class="direccion">
+								<code>chrome://extensions</code>
+								<button class="btn btn-chico" @click="copiarTexto('chrome://extensions')">Copiar</button>
+							</span>
+							<small>En Edge es <code>edge://extensions</code>.</small>
+						</li>
+						<li>Activá <b>Modo de desarrollador</b> (arriba a la derecha; en Edge, a la izquierda).</li>
+						<li>Tocá <b>Cargar descomprimida</b> y elegí la carpeta <b>siu-notas-excel</b>.</li>
+						<li>Entrá al SIU, en <b>Cursadas → Cargar notas</b>: abajo a la derecha aparece el panel <b>Notas desde Excel</b>.</li>
+					</ol>
+				</section>
+
+				<section>
+					<h3>Para actualizarla</h3>
+					<p class="ayuda">No se actualiza sola. Bajá el zip de nuevo, reemplazá el contenido de la carpeta <b>siu-notas-excel</b> y, en <code>chrome://extensions</code>, tocá el ícono de recargar en la tarjeta de la extensión.</p>
 				</section>
 			</div>
 		</div>

@@ -33,6 +33,39 @@ const TIPOS = {
 };
 const ANCLA = /^Firmas\b/;
 
+// ---------- Extensión de Chrome para el SIU ----------
+// El zip se arma en el navegador con los archivos de extension/siu-notas-excel/ que sirve el sitio:
+// no hay que compilar nada. Vercel no deja listar carpetas, así que los archivos van acá.
+// Si la extensión suma un archivo, agregarlo a esta lista (si lo pide el manifest y falta, la descarga avisa).
+const EXT_CARPETA = 'siu-notas-excel';
+const EXT_BASE = 'extension/' + EXT_CARPETA + '/';
+const EXT_ARCHIVOS = [
+	'manifest.json', 'LEEME.txt', 'content.js', 'core.js', 'page-bridge.js', 'panel.css',
+	'popup.html', 'docs.html', 'docs.css', 'lib/exceljs.min.js',
+	'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png'
+];
+const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+
+// Todo lo que el manifest necesita para cargar la extensión
+function archivosDelManifest(m) {
+	const lista = [];
+	for (const cs of m.content_scripts || []) lista.push(...(cs.js || []), ...(cs.css || []));
+	lista.push(...Object.values(m.icons || {}));
+	if (m.action && m.action.default_popup) lista.push(m.action.default_popup);
+	for (const w of m.web_accessible_resources || []) lista.push(...(w.resources || []));
+	return [...new Set(lista)];
+}
+
+function cargarScript(src) {
+	return new Promise((resolve, reject) => {
+		const s = document.createElement('script');
+		s.src = src;
+		s.onload = resolve;
+		s.onerror = () => reject(new Error('no se pudo cargar ' + src));
+		document.head.appendChild(s);
+	});
+}
+
 let ultimoId = 0;
 const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
 const redondear = v => Math.round(v * 10) / 10;
@@ -146,6 +179,9 @@ Vue.createApp({
 			preview: null,        // { url, blob }
 			eligiendo: null,      // lugar para el que se elige una firma guardada
 			verDatos: false,
+			verExtension: false,
+			extVersion: '',       // versión del manifest, se lee al abrir el modal
+			armandoZip: false,
 			confirmar: null,      // 'desactivar' | 'todo'
 			nombreNuevo: null,    // texto del "Guardar como…" mientras está abierto
 			reemplazo: null       // id de la configuración que se pisaría, esperando confirmación
@@ -241,6 +277,7 @@ Vue.createApp({
 			if (e.key !== 'Escape') return;
 			if (this.eligiendo) this.eligiendo = null;
 			else if (this.verDatos) this.cerrarDatos();
+			else if (this.verExtension) this.verExtension = false;
 			else this.cerrarPreview();
 		});
 		window.addEventListener('storage', this.alCambiarEnOtraPestana);
@@ -474,6 +511,61 @@ Vue.createApp({
 		cerrarDatos() {
 			this.confirmar = null;
 			this.verDatos = false;
+		},
+
+		// ---------- Extensión para el SIU ----------
+
+		async abrirExtension() {
+			this.verExtension = true;
+			if (this.extVersion) return;
+			try {
+				const r = await fetch(EXT_BASE + 'manifest.json', { cache: 'no-cache' });
+				if (r.ok) this.extVersion = (await r.json()).version || '';
+			} catch (e) { /* la versión es solo informativa */ }
+		},
+
+		async descargarExtension() {
+			if (this.armandoZip) return;
+			this.armandoZip = true;
+			try {
+				if (!window.JSZip) await cargarScript(JSZIP_URL);
+				const contenidos = await Promise.all(EXT_ARCHIVOS.map(async ruta => {
+					const r = await fetch(EXT_BASE + ruta, { cache: 'no-cache' });
+					if (!r.ok) throw new Error(`falta ${ruta} (${r.status})`);
+					return [ruta, await r.arrayBuffer()];
+				}));
+				const manifest = JSON.parse(new TextDecoder().decode(contenidos[0][1]));
+				const faltan = archivosDelManifest(manifest).filter(f => !EXT_ARCHIVOS.includes(f));
+				if (faltan.length) throw new Error('el manifest pide archivos que no están en la lista: ' + faltan.join(', '));
+
+				const zip = new JSZip();
+				const carpeta = zip.folder(EXT_CARPETA);
+				for (const [ruta, datos] of contenidos) carpeta.file(ruta, datos);
+				const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+
+				const url = URL.createObjectURL(blob);
+				const a = document.createElement('a');
+				a.href = url;
+				a.download = EXT_CARPETA + '.zip';
+				a.click();
+				setTimeout(() => URL.revokeObjectURL(url), 1000);
+				this.extVersion = manifest.version || this.extVersion;
+				this.avisar('Listo: descomprimí el zip y seguí los pasos', 'ok');
+			} catch (e) {
+				console.error(e);
+				this.avisar('No se pudo armar la extensión: ' + e.message, 'error');
+			} finally {
+				this.armandoZip = false;
+			}
+		},
+
+		async copiarTexto(texto) {
+			try {
+				await navigator.clipboard.writeText(texto);
+				this.avisar('Copiado: pegalo en la barra de direcciones', 'ok');
+			} catch (e) {
+				this.avisar('No se pudo copiar: escribilo a mano', 'aviso');
+			}
 		},
 
 		nombreDeTipo(t) {

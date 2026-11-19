@@ -267,6 +267,21 @@ input[type=checkbox] { accent-color: var(--acento); width: 18px; height: 18px; m
 .opcion-firma img { max-width: 100%; max-height: 56px; object-fit: contain; }
 .opcion-firma span { font-size: 12px; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ---------- Extensión para el SIU ---------- */
+.icono-ext { width: 18px; height: 18px; border-radius: 4px; flex: none; }
+.icono-ext.grande { width: 28px; height: 28px; border-radius: 6px; }
+.ext-intro { margin: 0 0 4px; }
+.pasos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.pasos li { padding-left: 4px; }
+.pasos small { display: block; color: var(--texto-suave); margin-top: 4px; }
+.direccion { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+code {
+	font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; padding: 2px 6px; border-radius: 5px;
+	background: var(--superficie-2); border: 1px solid var(--borde);
+}
+.direccion code { padding: 5px 8px; }
+a.btn { text-decoration: none; color: inherit; }
+
 /* ---------- Avisos ---------- */
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 40px); }
 .toast {
