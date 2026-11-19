@@ -1,0 +1,22 @@
+SIU Guaraní – Notas de cursada desde Excel
+==========================================
+
+Instalación (Chrome / Edge / Brave)
+1. Descomprimí este .zip en una carpeta fija (no la borres después).
+2. Abrí chrome://extensions y activá "Modo de desarrollador" (arriba a la derecha).
+3. "Cargar descomprimida" → elegí la carpeta siu-notas-excel.
+4. Entrá al SIU → Cursadas → Cargar notas: aparece el panel abajo a la derecha.
+
+La documentación completa está en docs.html (también desde el ícono de la extensión
+o el botón "?" del panel).
+
+Otra universidad: agregá su dirección en los dos "matches" de manifest.json,
+por ejemplo "https://guarani.otra.edu.ar/autogestion/*", y recargá la extensión.
+
+Archivos
+- manifest.json     Configuración (Manifest V3)
+- core.js           Lógica: leer el SIU, armar/leer la planilla, cruzar alumnos
+- content.js        Panel, exportar/importar, recorrido de páginas
+- page-bridge.js    Corre dentro de la página: completa con jQuery del SIU y guarda
+- lib/exceljs.min.js  ExcelJS 4.4 (MIT) para leer/escribir .xlsx con desplegables
+- docs.html         Cómo funciona la página del SIU y la extensión

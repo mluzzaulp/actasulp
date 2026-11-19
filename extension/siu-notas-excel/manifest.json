@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "SIU Guaraní – Notas de cursada desde Excel",
+  "short_name": "SIU Notas Excel",
+  "version": "1.0.0",
+  "description": "Exporta una planilla modelo con los alumnos de la comisión y carga/guarda las notas de cursada y promoción desde un Excel.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "SIU Notas Excel",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://siu.ulp.edu.ar/autogestion/*"],
+      "js": ["lib/exceljs.min.js", "core.js", "content.js"],
+      "css": ["panel.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://siu.ulp.edu.ar/autogestion/*"],
+      "js": ["page-bridge.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["docs.html", "docs.css"],
+      "matches": ["https://siu.ulp.edu.ar/*"]
+    }
+  ]
+}

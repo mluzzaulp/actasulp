@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SIU Notas Excel – Cómo funciona</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<main>
+<h1>SIU Guaraní · Notas de cursada desde Excel</h1>
+<p class="lead">La extensión agrega un panel en <b>Cursadas → Cargar notas</b> con dos botones: exportar una planilla modelo con los alumnos de la comisión, e importar esa planilla (completada) para cargar y guardar las notas página por página.</p>
+
+<nav>
+  <a href="#uso">Uso</a> · <a href="#planilla">La planilla</a> · <a href="#siu">Cómo funciona la página del SIU</a> · <a href="#reglas">Qué carga cada situación</a> · <a href="#problemas">Problemas frecuentes</a>
+</nav>
+
+<h2 id="uso">Uso</h2>
+<ol>
+  <li>Entrá a la carga de notas de la comisión. Abajo a la derecha aparece el panel <b>Notas desde Excel</b>.</li>
+  <li><b>Exportar planilla modelo</b>: lee todas las páginas de la comisión y baja un <code>.xlsx</code> con un renglón por alumno, lo que ya esté cargado y desplegables.</li>
+  <li>Completá la columna <b>Situación</b> (y <b>Nota promoción</b> para los que promocionan).</li>
+  <li>Elegí la <b>Fecha por defecto</b> del panel (se usa cuando la fila no tiene fecha).</li>
+  <li><b>Importar Excel…</b>: la extensión cruza la planilla con los alumnos del SIU y muestra un resumen: cuántos se cargan, errores, avisos, filas sin alumno y alumnos sin fila. Todavía no se guarda nada.</li>
+  <li>Opcional: <b>Completar esta página</b> llena solo la página que estás viendo, sin guardar, para revisarla.</li>
+  <li><b>Guardar en todas las páginas</b> → <b>Sí, guardar</b>: recorre las páginas que tienen alumnos de la planilla, completa, aprieta <i>Guardar</i> del SIU, verifica y sigue. Si algo falla se detiene en esa página y lo informa.</li>
+</ol>
+
+<h2 id="planilla">La planilla</h2>
+<table>
+  <tr><th>Columna</th><th>Qué va</th></tr>
+  <tr><td>DNI, Alumno</td><td>Para identificar al alumno. No los cambies.</td></tr>
+  <tr><td>Situación</td><td>Desplegable: Regular, Promociona, Libre por inasistencias, Libre por evaluaciones, Libre (ausente). <b>Vacía = no se toca ese alumno.</b> "Promociona" solo aparece para quien tiene acta de promoción.</td></tr>
+  <tr><td>Nota promoción</td><td>Solo para Promociona: número entre 4 y 10 (acepta 8,5 u 8.5). Celda gris = el alumno no tiene acta de promoción.</td></tr>
+  <tr><td>Fecha</td><td>dd/mm/aaaa. Vacía = la fecha del panel. Tiene que estar dentro del período de carga del SIU.</td></tr>
+  <tr><td>Observaciones</td><td>Opcional, máximo 100 caracteres. Vacía = no se modifica.</td></tr>
+  <tr><td>Puede promocionar, Página</td><td>Informativas.</td></tr>
+  <tr><td>id_renglon (oculta)</td><td>Identificador interno del SIU, es lo primero que se usa para emparejar.</td></tr>
+</table>
+<p>También se puede importar una <b>planilla propia</b>: alcanza con columnas <i>Situación</i> y alguna de <i>DNI / Usuario / Alumno / Apellido (+ Nombre)</i>. Se reconocen valores como <code>PROMOCIONA</code>, <code>PROMOCIONA*</code>, <code>REGULAR</code> y <code>LIBRE</code> (= libre por inasistencias). La nota se toma de <i>Nota promoción</i>, <i>Nota final</i> o <i>Nota</i>. Si Excel convirtió una nota como 8.5 en la fecha 8-may, se recupera como 8,5 y se avisa. Cuando no coincide el DNI se empareja por apellido (y nombre si hay homónimos), y queda en los avisos.</p>
+
+<h2 id="siu">Cómo funciona la página del SIU</h2>
+<p>Lo que sigue sale de leer el JavaScript de la página (<code>pagelet_renglones.js</code>, <code>plugin_renglones.js</code>, <code>cond_res.js</code> y las escalas). La extensión respeta estas reglas: completa los campos disparando los mismos eventos que cuando uno los carga a mano, así corren las validaciones del SIU.</p>
+
+<h3>Dos actas por alumno</h3>
+<ul>
+  <li><b>Cursada</b> (todos): Fecha · Nota · Resultado · Condición · Observaciones.</li>
+  <li><b>Promoción</b> (solo los que el SIU habilita, fila amarilla): Fecha · Nota · Resultado · Observaciones. Si un alumno no tiene esa fila, no puede promocionar desde acá (por ejemplo, por correlativas).</li>
+</ul>
+
+<h3>Escalas</h3>
+<ul>
+  <li><b>Cursada</b> (escala 104, discreta): <code>R</code> → Aprobado, <code>L</code> → Reprobado. La nota de cursada <b>no es obligatoria</b>.</li>
+  <li><b>Promoción</b> (escala 103, continua, 2 decimales): 1,00–3,99 → No Promocionado; 4,00–10,00 → Promocionado.</li>
+</ul>
+
+<h3>Condición y resultado</h3>
+<table>
+  <tr><th>Condición</th><th>Código</th><th>Resultado que le corresponde</th></tr>
+  <tr><td>Regular</td><td>4</td><td>Aprobado</td></tr>
+  <tr><td>Libre por inasistencias</td><td>102</td><td>Reprobado</td></tr>
+  <tr><td>Libre por evaluaciones</td><td>101</td><td>Reprobado</td></tr>
+  <tr><td>Libre</td><td>1</td><td>Ausente</td></tr>
+</table>
+<p>Al cambiar uno, el SIU ajusta el otro; si el resultado no coincide con la nota, borra la nota.</p>
+
+<h3>La nota de promoción es obligatoria</h3>
+<p>En la comisión donde se analizó, el parámetro <code>cur_asentar_notas_actas_promocion</code> está en <b>O</b> (obligatorio): con resultado <i>Promocionado</i> o <i>No Promocionado</i> hay que poner nota, si no marca "Debe ingresar una nota" y no deja guardar. Por eso, para quien no promociona, la extensión <b>deja vacía la fila de promoción</b> (sin fecha, nota ni resultado) en lugar de poner "No Promocionado". Las únicas opciones que no piden nota son <i>Ausente</i> o resultado vacío.</p>
+
+<h3>Autocompletar promoción</h3>
+<p>Con el interruptor <i>Autocompletar promoción = Sí</i>, al cargar la cursada el SIU copia fecha y nota a la fila de promoción. Como la nota de cursada es R/L y no es válida en la escala de promoción, aparece el aviso "No se puede autocompletar la nota". Es un aviso, no un error: la extensión después pone la nota y el resultado correctos.</p>
+
+<h3>Fechas</h3>
+<p>La fecha tiene que estar dentro del período de carga que define el SIU para la comisión (por ejemplo, del 10/08/2026 al 19/11/2026 en el 2° cuatrimestre 2026). El panel muestra el período vigente y no deja pasar fechas de afuera.</p>
+
+<h3>Páginas y guardado</h3>
+<ul>
+  <li>La lista se pagina de a 20 alumnos. <b>Cada página se guarda por separado.</b></li>
+  <li>Cambiar de página <b>no guarda</b>: si hay cambios, el SIU pregunta si querés perderlos.</li>
+  <li>"Guardar" solo se habilita cuando algún campo cambió, y no envía si hay campos en rojo ("No se puede guardar ya que hay errores").</li>
+  <li>Después de guardar, el SIU reemplaza la tabla con lo que quedó en la base y marca en rojo los renglones que rechazó el servidor.</li>
+</ul>
+
+<h2 id="reglas">Qué carga cada situación</h2>
+<table>
+  <tr><th>Situación</th><th>Cursada</th><th>Promoción (si tiene fila)</th></tr>
+  <tr><td>Regular</td><td>R · Aprobado · Regular</td><td>vacía</td></tr>
+  <tr><td>Promociona</td><td>R · Aprobado · Regular</td><td>fecha · nota · Promocionado</td></tr>
+  <tr><td>Libre por inasistencias</td><td>L · Reprobado · Libre por inasistencias</td><td>vacía</td></tr>
+  <tr><td>Libre por evaluaciones</td><td>L · Reprobado · Libre por evaluaciones</td><td>vacía</td></tr>
+  <tr><td>Libre (ausente)</td><td>sin nota · Ausente · Libre</td><td>vacía</td></tr>
+</table>
+<p>Si la planilla dice Promociona pero el alumno no tiene acta de promoción, se carga como Regular y se avisa.</p>
+
+<h2 id="problemas">Problemas frecuentes</h2>
+<ul>
+  <li><b>"La página N no trajo alumnos"</b>: probablemente se venció la sesión. Recargá la página y volvé a intentar.</li>
+  <li><b>Se detuvo en una página</b>: los campos con error quedan en rojo con su mensaje. Corregilos a mano o en la planilla e importá de nuevo (lo ya guardado se vuelve a cargar igual, sin problema).</li>
+  <li><b>No aparece el panel</b>: tiene que estar abierta la pantalla <i>Carga de notas de cursada</i>. Para otra universidad, agregá su dirección en <code>matches</code> del <code>manifest.json</code>.</li>
+  <li><b>Archivo .xls</b>: abrilo en Excel y guardalo como <code>.xlsx</code>.</li>
+</ul>
+<p class="foot">La extensión no manda datos a ningún lado: todo pasa en tu navegador, contra el SIU con tu sesión.</p>
+</main>
+</body>
+</html>
