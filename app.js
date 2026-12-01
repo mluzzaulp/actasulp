@@ -932,7 +932,9 @@ Vue.createApp({
 					this.avisar('No pude guardar la firma en este navegador: queda cargada solo por ahora', 'aviso');
 				}
 			}
-			if (firma !== nueva) URL.revokeObjectURL(nueva.url); // ya estaba guardada: se usa esa
+			// ya estaba guardada: se usa esa. Se compara la URL y no el objeto, porque al guardarla
+			// vuelve envuelta por Vue (otro objeto) aunque sea la misma firma.
+			if (firma.url !== nueva.url) URL.revokeObjectURL(nueva.url);
 			if (!this.lugares.includes(lugar)) { this.soltarUrl(firma); return; } // el lugar se borró mientras tanto
 			this.asignarFirma(lugar, firma);
 		},
