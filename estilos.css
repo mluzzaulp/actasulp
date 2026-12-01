@@ -257,6 +257,10 @@ input[type=checkbox] { accent-color: var(--acento); width: 18px; height: 18px; m
 .texto-vacio { margin: 8px 0 0; color: var(--texto-suave); font-size: 13px; }
 
 .grilla-firmas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 16px 0 4px; }
+.caja-firma { position: relative; display: flex; }
+.caja-firma .opcion-firma { flex: 1; min-width: 0; }
+.borrar-firma { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; background: var(--superficie); border-color: var(--borde); }
+.borrar-firma .svg { width: 14px; height: 14px; }
 .opcion-firma {
 	display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--radio); cursor: pointer;
 	border: 1.5px solid var(--borde); background: var(--superficie); text-align: center;

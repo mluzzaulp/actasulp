@@ -178,6 +178,7 @@ Vue.createApp({
 			toasts: [],
 			preview: null,        // { url, blob }
 			eligiendo: null,      // lugar para el que se elige una firma guardada
+			aBorrar: null,        // firma guardada que espera confirmación para borrarse
 			verDatos: false,
 			verExtension: false,
 			extVersion: '',       // versión del manifest, se lee al abrir el modal
@@ -254,6 +255,9 @@ Vue.createApp({
 		},
 		modoPagina() {
 			this.persistir();
+		},
+		eligiendo() {
+			this.aBorrar = null; // una confirmación pendiente no sobrevive a cerrar o cambiar el modal
 		}
 	},
 	created() {
@@ -449,8 +453,29 @@ Vue.createApp({
 			}
 		},
 
+		// Configuraciones con nombre que tienen esa firma en algún lugar
+		configsQueUsan(f) {
+			return this.prefs.configs.filter(c => c.lugares.some(l => l.firmaId === f.id));
+		},
+
+		avisoBorrarFirma(f) {
+			const cs = this.configsQueUsan(f);
+			const lugares = cs.reduce((n, c) => n + c.lugares.filter(l => l.firmaId === f.id).length, 0);
+			const nombres = cs.map(c => c.nombre).join(', ');
+			return (cs.length === 1 ? `La usa 1 configuración (${nombres})` : `La usan ${cs.length} configuraciones (${nombres})`)
+				+ (lugares === 1 ? ': ese lugar va a quedar vacío.' : ': esos lugares van a quedar vacíos.');
+		},
+
+		// Si alguna configuración usa la firma, primero pide confirmar; si no, la borra de una
+		pedirBorrarFirma(f) {
+			if (this.configsQueUsan(f).length) this.aBorrar = f;
+			else this.borrarFirmaGuardada(f);
+		},
+
 		async borrarFirmaGuardada(f) {
 			const id = f.id;
+			this.aBorrar = null;
+			if (!id) return; // ya se borró (doble click)
 			try {
 				await this.enCola(() => FirmasBD.borrar(id));
 			} catch (e) {
@@ -505,11 +530,13 @@ Vue.createApp({
 
 		abrirDatos() {
 			this.confirmar = null;
+			this.aBorrar = null;
 			this.verDatos = true;
 		},
 
 		cerrarDatos() {
 			this.confirmar = null;
+			this.aBorrar = null;
 			this.verDatos = false;
 		},
 

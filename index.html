@@ -234,11 +234,24 @@
 			</div>
 			<div class="modal-cuerpo">
 				<div class="grilla-firmas">
-					<button v-for="f in biblioteca" :key="f.id" :class="['opcion-firma', { actual: eligiendo.firma && eligiendo.firma.id === f.id }]"
-						@click="asignarFirma(eligiendo, f)">
-						<span class="img"><img :src="f.url" alt=""></span>
-						<span>{{ f.nombre }}</span>
-					</button>
+					<div v-for="f in biblioteca" :key="f.id" class="caja-firma">
+						<button :class="['opcion-firma', { actual: eligiendo.firma && eligiendo.firma.id === f.id }]"
+							@click="asignarFirma(eligiendo, f)">
+							<span class="img"><img :src="f.url" alt=""></span>
+							<span>{{ f.nombre }}</span>
+						</button>
+						<button class="btn-icono peligro borrar-firma" title="Borrar esta firma" @click="pedirBorrarFirma(f)">
+							<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+						</button>
+					</div>
+				</div>
+				<p v-if="!biblioteca.length" class="texto-vacio">No quedan firmas guardadas.</p>
+				<div v-if="aBorrar" class="confirmacion">
+					<strong>¿Borrar «{{ aBorrar.nombre }}»?</strong> {{ avisoBorrarFirma(aBorrar) }}
+					<div class="fila-botones">
+						<button class="btn btn-chico btn-peligro-lleno" @click="borrarFirmaGuardada(aBorrar)">Borrar firma</button>
+						<button class="btn btn-chico" @click="aBorrar = null">Cancelar</button>
+					</div>
 				</div>
 			</div>
 			<div class="modal-pie">
@@ -279,11 +292,18 @@
 						<li v-for="f in biblioteca" :key="f.id">
 							<span class="miniatura"><img :src="f.url" alt=""></span>
 							<span class="item-info"><strong>{{ f.nombre }}</strong></span>
-							<button class="btn-icono peligro" title="Borrar esta firma" @click="borrarFirmaGuardada(f)">
+							<button class="btn-icono peligro" title="Borrar esta firma" @click="pedirBorrarFirma(f)">
 								<svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
 							</button>
 						</li>
 					</ul>
+					<div v-if="aBorrar" class="confirmacion">
+						<strong>¿Borrar «{{ aBorrar.nombre }}»?</strong> {{ avisoBorrarFirma(aBorrar) }}
+						<div class="fila-botones">
+							<button class="btn btn-chico btn-peligro-lleno" @click="borrarFirmaGuardada(aBorrar)">Borrar firma</button>
+							<button class="btn btn-chico" @click="aBorrar = null">Cancelar</button>
+						</div>
+					</div>
 					<p v-else-if="prefs.guardarFirmas" class="texto-vacio">Todavía no hay firmas guardadas: se guardan al cargarlas.</p>
 				</section>
 
